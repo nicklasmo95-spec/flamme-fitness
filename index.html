@@ -113,6 +113,18 @@ nav button.on{color:var(--acc)}nav svg{width:24px;height:24px;stroke:currentColo
 .ring text{font:800 52px "Barlow Condensed";fill:var(--ink);text-anchor:middle;dominant-baseline:middle}
 .cel{text-align:center}.cel svg{width:150px;height:150px}
 @media (prefers-reduced-motion:no-preference){.pop{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1)}}}
+.fg .hl{stroke:var(--acc)}
+.exl button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border-top:1px solid var(--line);border-radius:0;padding:6px 0;font-weight:500;font-size:15px;min-height:52px}
+.inf{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--mute);color:var(--mute);display:grid;place-items:center;font:700 13px Georgia,serif;font-style:italic}
+.tapfig{cursor:pointer}
+#sheet{position:fixed;inset:0;background:#0008;z-index:40;display:none;align-items:flex-end;justify-content:center;overflow-y:auto}
+.sh{background:var(--bg);width:100%;max-width:640px;border-radius:22px 22px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 24px);margin-top:auto;max-height:92vh;overflow-y:auto}
+.big-fig .fg{width:100%;height:200px;display:block;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.frames{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.frames div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;text-align:center;font-size:13px;font-weight:700;color:var(--mute)}.frames .fg{width:100%;height:90px;display:block}
+.steps{padding-left:22px;margin:6px 0}.steps li{margin:8px 0;padding-left:4px}.steps li::marker{font:800 18px "Barlow Condensed";color:var(--acc)}
+.warn{background:light-dark(#fff3ee,#2a1a12);border-left:4px solid var(--acc);padding:10px 12px;border-radius:10px;font-size:15px;margin-top:10px}
+.vid{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:12px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none}
+.sh .ghost small{font-weight:500;font-size:12px;color:var(--mute)}.sh .row .ghost{min-height:56px;line-height:1.2}
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);background:var(--dark);color:#fff;padding:12px 18px;border-radius:14px;display:none;z-index:30;font-weight:700;max-width:92vw;box-shadow:0 8px 24px #0004}
 .note{font-size:13px;color:var(--mute)}
 details summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--mute)}
@@ -121,6 +133,7 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--mute)}
 <body>
 <main id="app"><h1>Indlæser…</h1></main>
 <div id="run" role="dialog" aria-modal="true" aria-label="Træning"></div>
+<div id="sheet"></div>
 <div id="toast" role="status"></div>
 <nav id="nav"></nav>
 <script>
@@ -176,10 +189,10 @@ const POSE={
 const PROP={wall:'<rect x="160" y="-14" width="10" height="126" class="pr"/>',bench:'<rect x="130" y="84" width="62" height="28" rx="4" class="pr"/>',chairL:'<path d="M16 82h40M20 82v30M52 82v30" class="pl"/>',door:'<rect x="160" y="-14" width="9" height="126" class="pr"/>',table:'<path d="M112 47h84M190 47v65" class="pl"/>',tableC:'<path d="M112 47h84M190 47v65M8 84h38M12 84v28M42 84v28" class="pl"/>',chairS:'<path d="M54 84h30M58 84v28M80 84v28M56 84V50" class="pl"/>',sofaB:'<rect x="26" y="80" width="40" height="32" rx="5" class="pr"/>',sofaH:'<rect x="152" y="84" width="46" height="28" rx="5" class="pr"/>',sofaN:'<rect x="18" y="84" width="40" height="18" rx="4" class="pr"/>',chairP:'<path d="M30 74h36M34 74v38M62 74v38" class="pl"/>',box:'<rect x="30" y="56" width="36" height="56" rx="4" class="pr"/>',wallH:'<rect x="98" y="-14" width="9" height="126" class="pr"/>',towel:'<rect x="30" y="109" width="40" height="4" rx="2" class="pr"/>'};
 const pp=s=>{const t=s.split(' '),o={};for(let i=0;i<t.length;i+=3)o[t[i]]=[+t[i+1],+t[i+2]];if(!o.K2){o.K2=o.K;o.F2=o.F}return o};
 const SEG=[['P','K2','bk'],['K2','F2','bk'],['S','P','t'],['P','K',''],['K','F',''],['S','E',''],['E','W','']];
-function fig(id,anim,kb,dur){
- const q=POSE[id]||POSE.pu,a=pp(q[0]),b=pp(q[1]||q[0]),d=(dur||q[3]||2.6)+'s';
+function fig(id,anim,kb,dur,hl,fb){
+ const q=POSE[id]||POSE.pu;let a=pp(q[0]),b=pp(q[1]||q[0]);if(fb)a=b;const d=(dur||q[3]||2.6)+'s';
  const A=(at,v1,v2)=>anim&&v1!==v2?`<animate attributeName="${at}" values="${v1};${v2};${v1}" dur="${d}" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"/>`:'';
- const ln=([p,r,c])=>`<line class="${c}" x1="${a[p][0]}" y1="${a[p][1]}" x2="${a[r][0]}" y2="${a[r][1]}">${A('x1',a[p][0],b[p][0])+A('y1',a[p][1],b[p][1])+A('x2',a[r][0],b[r][0])+A('y2',a[r][1],b[r][1])}</line>`;
+ const ln=([p,r,c])=>`<line class="${c}${hl&&hl.includes(p[0]+r[0])?' hl':''}" x1="${a[p][0]}" y1="${a[p][1]}" x2="${a[r][0]}" y2="${a[r][1]}">${A('x1',a[p][0],b[p][0])+A('y1',a[p][1],b[p][1])+A('x2',a[r][0],b[r][0])+A('y2',a[r][1],b[r][1])}</line>`;
  let k='';if(kb){k=`<circle class="kb" r="8" cx="${a.W[0]}" cy="${a.W[1]+10}">${A('cx',a.W[0],b.W[0])+A('cy',a.W[1]+10,b.W[1]+10)}</circle><circle class="kh" r="4.5" cx="${a.W[0]}" cy="${a.W[1]+1}">${A('cx',a.W[0],b.W[0])+A('cy',a.W[1]+1,b.W[1]+1)}</circle>`}
  return `<svg class="fg" viewBox="0 -16 200 132" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><line class="gr" x1="0" y1="114" x2="200" y2="114"/>${PROP[q[2]]||''}${SEG.map(ln).join('')}${k}<circle class="hd" r="9" cx="${a.H[0]}" cy="${a.H[1]}">${A('cx',a.H[0],b.H[0])+A('cy',a.H[1],b.H[1])}</circle></svg>`;
 }
@@ -198,6 +211,83 @@ const P={
  kbp:{n:'KB pres & ro',kb:1,s:[R('KB ro','Støt den ene hånd. Reps pr. arm.','br',10,15),R('Gulvpres','Liggende pres. Reps pr. arm.','bf',8,12),R('Stående KB pres','Reps pr. arm, stram balderne.','bp',6,10),R('Clean & press','Reps pr. arm.','bc',6,10)]}
 };
 const MOB=[H('Dyb squat – hold','Hælene i gulvet, albuerne skubber knæene ud.','md',30,60),H('Hoftebøjer-stræk','Pr. side. Klem ballen på det bagerste ben.','ml',30,45)];
+const HL={push:['SE','EW'],pull:['SE','EW','SP'],legs:['PK','KF'],hinge:['PK','SP'],shld:['SE','EW'],core:['SP'],kbs:['PK','SP'],kbg:['PK','KF'],kbp:['SE','EW'],mob:['PK']};
+const MUS={push:'Bryst · triceps · forreste skulder',pull:'Ryg · bagside skulder · biceps',legs:'Forlår · balder',hinge:'Balder · baglår · lænd',shld:'Skuldre · triceps',core:'Mave · dyb core',kbs:'Balder · baglår · core · kondition',kbg:'Forlår · balder · core',kbp:'Skuldre · ryg · arme',mob:'Hofter · ankler · bevægelighed'};
+const G={
+'Armstrækning mod væg':['wall push up',['Stå en armlængde fra væggen. Hænderne i skulderhøjde, lidt bredere end skuldrene.','Spænd mave og balder, så kroppen er én lige linje fra hæl til hoved.','Bøj armene og før brystet ind mod væggen på 2–3 sekunder.','Pres dig tilbage til strakte arme.'],'Hoften stikker bagud, eller hovedet kommer først. Det er brystet, der skal ind til væggen.','Gå længere væk fra væggen for at gøre det sværere.'],
+'Skrå armstrækning (bord/sofa)':['incline push up',['Hænderne på kanten af et solidt bord, sofaens armlæn eller et trappetrin.','Gå baglæns, til kroppen er lige fra hæl til hoved.','Sænk brystet mod kanten på 3 sek. Albuerne peger ca. 45° ud fra kroppen.','Pres op til strakte arme.'],'Albuerne flyver ud til siden (90°). Det belaster skulderen – hold dem tættere på kroppen.','Jo lavere underlag, jo sværere.'],
+'Knæ-armstrækning':['knee push up',['Start i armstrækningsposition, sæt knæene i gulvet og kryds fødderne.','Lige linje fra knæ til hoved – spænd maven.','Sænk brystet til en knytnæve fra gulvet.','Pres gulvet væk fra dig.'],'Numsen i vejret. Så knækker linjen, og brystet arbejder mindre.','Læg en pude under knæene.'],
+'Armstrækning':['push up proper form',['Hænderne lidt bredere end skuldrene, fingrene peger frem.','Spænd balder og mave – kroppen er en stiv planke.','Sænk dig til brystet næsten rører gulvet. Albuerne ca. 45° ud.','Pres gulvet væk og stræk armene helt.'],'Hængende hofte og halve gentagelser. Fulde reps bygger mere muskel.','Kan du ikke ramme målet? Gå et trin ned ad stigen.'],
+'Tempo-armstrækning 3-1-1':['tempo push ups',['Samme position som almindelig armstrækning.','Tæl langsomt 1-2-3 på vej ned.','Hold 1 sekund lige over gulvet – uden at hvile.','Pres op så hurtigt du kan.'],'At tælle for hurtigt. Det er den langsomme vej ned, der gør øvelsen hård.','Mere tid under spænding = mere muskelvækst uden vægt.'],
+'Diamant-armstrækning':['diamond push up',['Sæt hænderne sammen under brystet, så tommel- og pegefingre danner en diamant.','Kroppen lige, albuerne tæt langs siden.','Sænk brystet ned mod hænderne.','Pres op. Rammer især triceps (bagsiden af overarmen).'],'Albuerne glider ud til siden.','For svært? Lav dem på knæene.'],
+'Armstrækning med fødder hævet':['decline push up',['Fødderne på en stol eller sofa, hænderne på gulvet.','Kroppen lige, kig ned mellem hænderne.','Sænk dig til næsen næsten rører gulvet.','Pres op.'],'Knæk i hoften – hold balderne spændte.','Jo højere fødderne er, jo mere skulder og øvre bryst.'],
+'Archer-armstrækning':['archer push up',['Placer hænderne meget bredt, fingrene peger skråt ud.','Sænk dig mod den ene hånd, mens den anden arm forbliver strakt.','Pres op og gentag mod samme side.','Tæl reps pr. side, og skift.'],'Hoften drejer. Hold hofterne parallelle med gulvet.','Et skridt på vejen mod armstrækning på én arm.'],
+'Pseudo-planche armstrækning':['pseudo planche push up',['Hænderne i gulvet ud for hoften, fingrene peger ud til siden eller bagud.','Læn skuldrene frem, så de er foran hænderne.','Hold læningen, mens du sænker dig.','Pres op uden at læne dig tilbage.'],'At miste læningen undervejs, så det bliver en normal armstrækning.','Start med en lille læning, og øg den over uger.'],
+'Dørkarm-ro':['door frame row',['Stå i en døråbning og tag fat om karmen med begge hænder i brysthøjde.','Stil fødderne tæt på karmen og læn dig tilbage, til armene er strakte.','Træk brystet frem mod karmen ved at klemme skulderbladene sammen.','Sænk langsomt tilbage.'],'At trække med armene alene. Tænk "albuerne bagud og skulderbladene sammen".','Stil fødderne tættere på karmen og læn mere tilbage for at gøre det sværere.'],
+'Håndklæde-ro i døren':['towel door row',['Læg et solidt håndklæde om begge dørhåndtag på en LUKKET dør.','Stå på den side, hvor døren åbner væk fra dig – så trækker du den i, ikke op.','Hold i håndklædets ender, fødderne tæt på døren, læn dig tilbage med strakte arme.','Træk brystet frem mod døren med albuerne langs kroppen, sænk langsomt.'],'Forkert side af døren – den kan gå op. Tjek altid før første rep.','Fødderne tættere på døren = sværere.'],
+'Bord-ro, bøjede ben':['inverted row under table',['Find et solidt spisebord. Test at det ikke kan vippe – aldrig glas eller et let bord.','Lig på ryggen under bordet med brystet under kanten. Tag fat med skulderbredt greb.','Fødderne i gulvet, knæene bøjede. Løft hoften, så kroppen er lige fra knæ til skulder.','Træk brystet op til bordkanten, klem skulderbladene, sænk langsomt.'],'Hoften hænger. Spænd balderne hele vejen.','Den vigtigste rygøvelse, når du ikke har en pull-up-stang.'],
+'Bord-ro, strakte ben':['inverted row',['Som bord-ro med bøjede ben, men med strakte ben og hælene i gulvet.','Kroppen helt lige fra hæl til hoved.','Træk brystet op til kanten og klem skulderbladene 1 sek.','Sænk langsomt til strakte arme.'],'Hagen strækkes frem for at "nå" kanten. Det er brystet, der skal op.','—'],
+'Bord-ro, fødder hævet':['feet elevated inverted row',['Hælene på en stol, så kroppen er vandret under bordet.','Greb lidt bredere end skuldrene.','Træk brystet op til kanten.','Sænk langsomt.'],'Halve reps. Gå helt ned til strakte arme.','—'],
+'Archer bord-ro':['archer inverted row',['Tag et bredt greb om bordkanten.','Træk dig op mod den ene hånd, mens den anden arm holdes næsten strakt.','Sænk langsomt.','Tæl reps pr. side, og skift.'],'Kroppen drejer. Hold hofterne vandrette.','—'],
+'Squat til stol':['box squat bodyweight',['Stå foran en stol, fødderne i skulderbredde og tæerne lidt ud.','Skyd hoften bagud og bøj knæene. Armene frem som modvægt.','Rør stolen let med numsen – sæt dig ikke.','Pres op gennem hele foden.'],'Knæene falder indad. Pres dem ud over tæerne.','En lavere stol gør det sværere.'],
+'Squat':['bodyweight squat form',['Fødderne i skulderbredde, tæerne 15–30° ud.','Bøj i hofte og knæ samtidig og hold brystet oppe.','Gå ned, til lårene er mindst vandrette.','Pres op gennem hælene og stræk hoften helt i toppen.'],'Hælene løfter sig, eller ryggen runder. Gå kun så dybt, som du kan holde formen.','—'],
+'Tempo-squat 4-1-1':['tempo squat',['Som almindelig squat.','Tæl 4 sekunder på vej ned.','Hold 1 sekund i bunden uden at slappe af.','Op på 1 sekund.'],'At "falde" de sidste centimeter ned.','Langsomt tempo gør lette øvelser hårde nok til at bygge muskler.'],
+'Split squat':['split squat',['Tag et langt skridt: forreste fod fladt i gulvet, bagerste på tæerne.','Overkroppen rank, hænderne på hoften.','Sænk bagerste knæ lige ned mod gulvet.','Pres op gennem forreste hæl. Lav alle reps på ét ben, og skift så.'],'Forreste knæ falder indad.','Læg en pude under det bagerste knæ.'],
+'Bulgarsk split squat':['bulgarian split squat',['Stå med ryggen til sofaen. Læg vristen på det bagerste ben op på sædet.','Hop forreste fod så langt frem, at knæet er over anklen i bunden.','Sænk dig lige ned, til bagerste knæ næsten rører gulvet.','Pres op gennem forreste hæl.'],'For kort skridt. Det giver ondt i knæet – stil foden længere frem.','Den bedste benøvelse uden vægte.'],
+'Bulgarsk tempo 3-1-1':['tempo bulgarian split squat',['Samme opstilling som bulgarsk split squat.','3 sekunder ned.','1 sekund pause i bunden.','Eksplosivt op.'],'Hoften drejer ud til siden.','—'],
+'Skater squat':['skater squat',['Stå på ét ben, bøj det andet så foden er bag dig.','Armene frem som modvægt.','Sænk dig, til det bagerste knæ rører let gulvet (læg en pude).','Pres op uden at sætte den anden fod.'],'At lande hårdt på knæet. Kontrol hele vejen ned.','—'],
+'Pistol til stol':['pistol squat to box',['Stå foran en stol på ét ben, det andet ben strakt frem.','Armene frem.','Sænk dig kontrolleret, til du sidder på stolen.','Rejs dig på ét ben uden at svinge.'],'At dumpe ned på stolen. Sænk dig langsomt.','Brug en lavere stol over tid.'],
+'Pistol squat':['pistol squat',['Stå på ét ben, det andet strakt frem, armene frem.','Sænk dig helt ned på standbenet med hælen i gulvet.','Hold balancen i bunden.','Pres op.'],'Hælen løfter sig. Hold let fast i en dørkarm, til du har styrken.','—'],
+'Glute bridge':['glute bridge',['Lig på ryggen, knæene bøjede, fødderne hoftebredde tæt på numsen.','Pres gennem hælene og løft hoften.','Klem ballerne 2 sek i toppen – lige linje fra knæ til skulder.','Sænk langsomt.'],'Svaj i lænden i stedet for at klemme ballerne.','—'],
+'Enkeltbens glute bridge':['single leg glute bridge',['Som glute bridge, men stræk det ene ben op.','Løft hoften gennem den ene hæl.','Hold hoften vandret – den må ikke tippe.','Alle reps på ét ben, så skift.'],'Hoften tipper til siden.','—'],
+'Hip thrust fra sofa':['bodyweight hip thrust couch',['Sid på gulvet med skulderbladene mod sofakanten.','Fødderne fladt i gulvet, knæene bøjede.','Pres hoften op, til lår og overkrop er vandrette. Hagen mod brystet.','Klem ballerne 1 sek, og sænk.'],'Lænden overstrækkes. Stop når hoften er i linje.','—'],
+'Enkeltbens hip thrust':['single leg hip thrust',['Samme opstilling som hip thrust.','Løft det ene ben.','Pres op gennem den anden hæl.','Hold hoften vandret.'],'Hoften drejer.','—'],
+'Baglårs-slide på håndklæde':['hamstring slider curl',['Lig på ryggen med hælene på et håndklæde (glat gulv) eller i strømper.','Løft hoften til glute bridge.','Glid hælene langsomt ud, til benene er næsten strakte – hoften bliver oppe.','Træk hælene ind igen.'],'Hoften falder ned, når benene glider ud.','Rammer baglårene uden vægt – svær overraskende hurtigt.'],
+'Nordic curl, negativ':['nordic hamstring curl negative',['Knæl på en pude med fødderne låst under sofaen.','Kroppen lige fra knæ til hoved.','Fald så langsomt som muligt fremover.','Tag fra med hænderne, skub dig op igen.'],'At knække i hoften. Hele kroppen skal falde som en planke.','Meget hård for baglårene – start roligt og forvent ømhed.'],
+'Pike-armstrækning':['pike push up',['Start i armstrækning. Gå med fødderne frem, så hoften kommer højt op – et omvendt V.','Hænderne i skulderbredde.','Bøj armene og før toppen af hovedet ned foran hænderne.','Pres op.'],'Brystet går ned i stedet for hovedet. Så bliver det en armstrækning.','—'],
+'Pike, fødder på stol':['elevated pike push up',['Fødderne på en stol, hænderne på gulvet.','Gå med hænderne ind mod stolen, så hoften kommer højt.','Sænk toppen af hovedet mod gulvet.','Pres op.'],'Albuerne flyver ud. Hold dem 45° ud.','—'],
+'Pike, høj':['elevated pike push up box',['Fødderne på sofaens ryg eller en høj kasse.','Hænderne så tæt på, at hoften er over hænderne.','Sænk hovedet mod gulvet.','Pres op.'],'—','Næsten en håndstandsarmstrækning.'],
+'Håndstand mod væg – hold':['chest to wall handstand',['Stå i armstrækningsposition med fødderne mod væggen.','Gå med fødderne op ad væggen og hænderne ind mod væggen.','Maven mod væggen, kroppen lige, pres gulvet væk.','Gå ned samme vej.'],'At gå helt ind første gang. Start lavt og gå tættere på over uger.','Hold fri plads omkring dig og en pude under hovedet.'],
+'Håndstands-armstrækning, negativ':['handstand push up negative',['Kom op i håndstand mod væggen.','Sænk dig over 3–5 sekunder, til hovedet rører en pude.','Kom ned på fødderne.','Gå op igen til næste rep.'],'At falde de sidste centimeter.','—'],
+'Planke':['forearm plank',['Albuerne under skuldrene, underarmene parallelle.','Fødderne samlet, spænd balder og mave hårdt.','Lige linje fra hæl til hoved – kig ned i gulvet.','Træk vejret roligt.'],'Hængende hofte eller numsen i vejret.','—'],
+'Hollow hold, bøjede knæ':['tuck hollow hold',['Lig på ryggen og pres lænden ned i gulvet.','Løft skuldrene, armene frem langs kroppen.','Træk knæene op over hoften.','Hold, uden at lænden slipper gulvet.'],'Lænden løfter sig. Så er det for svært – bøj mere.','—'],
+'Hollow hold':['hollow body hold',['Som før, men armene over hovedet og benene strakte og lavt.','Lænden SKAL blive i gulvet.','Løft benene højere, hvis lænden slipper.','Hold.'],'Svaj i lænden.','Fundamentet i al gymnastik.'],
+'Liggende benløft':['lying leg raise',['Lig på ryggen, hænderne under lænden eller langs siden.','Benene strakte.','Løft benene til lodret.','Sænk langsomt til lige over gulvet, uden at lænden løfter sig.'],'At svinge benene.','—'],
+'Hollow rocks':['hollow body rock',['Kom op i hollow hold.','Vug frem og tilbage som en båd.','Formen må ikke ændre sig – kun gyngen.','Tæl hver vugning.'],'At folde sig sammen i stedet for at gynge.','—'],
+'L-sit':['l sit progression',['Sid med strakte ben, hænderne i gulvet ved hoften (eller på to stole).','Pres skuldrene ned og løft numsen fra gulvet.','Løft benene strakte.','Start med bøjede knæ, hvis det er for svært.'],'Skuldrene kryber op til ørerne.','—'],
+'KB dødløft':['kettlebell deadlift',['Kettlebellen mellem fødderne, fødderne lidt bredere end hoften.','Skyd hoften bagud med neutral ryg og tag fat i håndtaget.','Stå op ved at presse hoften frem.','Skyd hoften bagud igen for at sætte den.'],'Rund ryg. Bøj i hoften – ikke i ryggen.','Lær den, før du swinger.'],
+'To-hånds swing':['kettlebell swing form',['Kettlebellen et skridt foran dig. Hængsel i hoften, tag fat, "hik" den bagud mellem benene.','Eksplodér hoften frem – kettlebellen flyver op til brysthøjde.','Lad den falde, og hængsel først når underarmene rammer inderlårene.','Armene løfter intet – det er hoften.'],'At lave en squat eller løfte med armene.','Den vigtigste kettlebelløvelse.'],
+'Swing, tunge sæt':['kettlebell swing',['Samme teknik som to-hånds swing.','Hurtigere og kraftigere hoftestød.','Stå helt oprejst og klem ballerne i toppen.','Sæt den kontrolleret efter sættet.'],'Teknikken falder fra hinanden, når du er træt. Stop før.','—'],
+'Enhånds swing':['one arm kettlebell swing',['Som to-hånds swing, men én hånd.','Den frie arm følger med.','Lad ikke skulderen blive trukket frem.','Skift hånd efter sættet.'],'Overkroppen drejer.','—'],
+'Goblet squat':['goblet squat',['Hold kettlebellen i hornene foran brystet, albuerne ned.','Squat ned mellem hælene, albuerne inden for knæene.','Brystet op.','Pres op gennem hælene.'],'Kettlebellen glider væk fra brystet.','—'],
+'Goblet squat tempo 3-1-1':['tempo goblet squat',['Som goblet squat.','3 sekunder ned.','1 sekund i bunden.','Op.'],'—','—'],
+'Goblet bulgarsk split squat':['goblet bulgarian split squat',['Som bulgarsk split squat, men med kettlebellen foran brystet.','Overkroppen rank.','Sænk bagerste knæ mod gulvet.','Pres op gennem forreste hæl.'],'For kort skridt.','—'],
+'KB ro':['kettlebell row',['Støt den ene hånd på en stol, ryggen flad.','Kettlebellen i den anden hånd, armen strakt.','Træk albuen op mod hoften.','Sænk langsomt.'],'At dreje overkroppen for at få den op.','—'],
+'Gulvpres':['kettlebell floor press',['Lig på ryggen med kettlebellen i den ene hånd, overarmen i gulvet.','Pres kettlebellen lodret op.','Sænk, til albuen rører gulvet.','Skift arm efter sættet.'],'Håndleddet knækker bagover. Hold det lige.','—'],
+'Stående KB pres':['kettlebell overhead press',['Kettlebellen i "rack": den hviler på underarmen ved skulderen.','Spænd balder og mave.','Pres lige op til strakt arm, overarmen ved øret.','Sænk kontrolleret tilbage til rack.'],'Svaj i lænden.','—'],
+'Clean & press':['kettlebell clean and press',['Sving kettlebellen op til rack ved at holde albuen tæt (det er "clean").','Pres den op over hovedet.','Sænk til rack, og derefter ned mellem benene.','Gentag.'],'Kettlebellen slår ned på underarmen. Hold albuen tæt.','—'],
+'Dyb squat – hold':['deep squat hold',['Gå ned i den dybeste squat, du kan, med hælene i gulvet.','Saml hænderne foran brystet.','Brug albuerne til at skubbe knæene ud.','Træk vejret roligt.'],'Hælene løfter sig. Hold fast i noget, hvis du trænger.','—'],
+'Hoftebøjer-stræk':['kneeling hip flexor stretch',['Knæl på ét knæ (pude under), den anden fod frem.','Klem ballen på det bagerste ben.','Skub hoften let frem.','Armene op for ekstra stræk.'],'Svaj i lænden i stedet for at klemme ballen.','Godt hvis du sidder meget ned.']
+};
+function openInfo(key){
+ const [k,i]=key.split(':'),m=k==='m',p=m?null:P[k],idx=+i,list=m?MOB:p.s,s=list[idx],g=G[s.n]||['',[s.c],'—','—'],hl=HL[m?'mob':k],kb=p&&p.kb;
+ const nav=(j,l)=>list[j]?`<button class="ghost sp" data-info="${k}:${j}">${l}<br><small>${list[j].n}</small></button>`:'';
+ $('sheet').innerHTML=`<div class="sh" role="dialog" aria-label="${s.n}"><div class="row"><div class="sp"><span class="lvl">${m?'Mobilitet':p.n+' · Level '+(idx+1)+'/'+list.length}</span><h1 style="font-size:28px">${s.n}</h1></div><button class="x" data-close="1" aria-label="Luk">✕</button></div>
+ <div class="row wrap" style="gap:6px;margin:8px 0"><span class="tag">${s.lo}–${s.hi} ${s.t}</span><span class="tag" style="background:#ff5a1f22;color:var(--acc)">${MUS[m?'mob':k]}</span></div>
+ <div class="big-fig">${fig(s.f,1,kb,s.d,hl)}</div>
+ <div class="frames"><div>${fig(s.f,0,kb,0,hl)}<span>Start</span></div><div>${fig(s.f,0,kb,0,hl,1)}<span>Slut</span></div></div>
+ <p class="note" style="margin:2px 0 10px">Orange = de muskler, der arbejder.</p>
+ <h3>Sådan gør du</h3><ol class="steps">${g[1].map(x=>`<li>${x}</li>`).join('')}</ol>
+ ${g[2]&&g[2]!=='—'?`<div class="warn"><b>Typisk fejl</b><br>${g[2]}</div>`:''}
+ ${g[3]&&g[3]!=='—'?`<p class="cue" style="margin-top:10px"><b>Tip:</b> ${g[3]}</p>`:''}
+ ${g[0]?`<a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(g[0])}" target="_blank" rel="noopener">▶ Se video af øvelsen</a>`:''}
+ ${!m?`<div class="row" style="margin-top:12px">${nav(idx-1,'‹ Lettere')}${nav(idx+1,'Sværere ›')}</div>`:''}
+ ${run?`<button class="pri" style="margin-top:12px" data-close="1">Forstået – videre</button>`:''}
+ ${!m&&!run&&!(p.kb&&!st.kb.own)?`<button class="pri" style="margin-top:12px" data-lv="${k}:${idx}" ${st.lv[k]===idx?'disabled':''}>${st.lv[k]===idx?'Det er din level nu':'Vælg som min level'}</button>`:''}</div>`;
+ $('sheet').style.display='flex';$('sheet').scrollTop=0;
+}
+const closeInfo=()=>{$('sheet').style.display='none';$('sheet').innerHTML=''};
+
 const DAYS={A:['push','legs','pull','core'],B:['shld','hinge','pull','legs']},KBDAY={A:['kbs','kbg'],B:['kbs','kbp']};
 const lin=(a,b,n,i)=>Math.round(a+(b-a)*i/(n-1));
 const CH=[
@@ -286,8 +376,8 @@ function vHome(){
  h+=`<div class="card mission"><div class="row"><h3>${done?'Klaret i dag 💪':'Vælg dit pas'}</h3></div>
  <div class="pick" role="tablist">${['A','B','M'].map(x=>`<button role="tab" aria-selected="${x===sel}" class="${x===sel?'on':''}" data-pick="${x}">${x===sug?'<span class="rec">Anbefalet</span>':''}<b>${NM[x]}</b><small>${x==='M'?'~5 min':'~'+planFor(x).length*6+' min'}</small><small>${FOC[x]}</small></button>`).join('')}</div>
  <p class="cue">${sel==='M'?'Musklerne vokser på hviledage. Et kort mini-pas holder streaken uden at overtræne.':`Helkrop, 3 sæt pr. øvelse. Appen guider dig sæt for sæt.${sel!==sug&&sug!=='M'?' Næste i rækken er pas '+sug+'.':''}`}</p>
- ${fig(first.f,1,plan[0].k&&P[plan[0].k].kb,first.d)}
- <div class="exl">${plan.map(it=>{const x=itemStep(it);return`<div>${fig(x.f)}<span class="sp"><b>${x.n}</b><br><span class="note">${itemName(it)} · ${it.sets}×${x.lo}–${x.hi} ${x.t}</span></span></div>`}).join('')}</div>
+ ${fig(first.f,1,plan[0].k&&P[plan[0].k].kb,first.d,HL[plan[0].k||'mob'])}
+ <div class="exl">${plan.map(it=>{const x=itemStep(it);return`<button data-info="${it.k?it.k+':'+it.lv:'m:'+it.m}">${fig(x.f,0,it.k&&P[it.k].kb,0,HL[it.k||'mob'])}<span class="sp"><b>${x.n}</b><br><span class="note">${itemName(it)} · ${it.sets}×${x.lo}–${x.hi} ${x.t}</span></span><span class="inf">i</span></button>`}).join('')}</div>
  <button class="pri" data-go="${sel}">${done?'Træn igen –':'Start'} ${sel==='M'?'mini-pas':'pas '+sel}</button></div>`;
  const act=CH.map(c=>[c,chToday(c)]).filter(x=>x[1]&&!x[1].fin);
  h+=`<div class="card"><h3>Dagens mål</h3><div class="goal" style="border:0"><span class="chk ${done?'y':''}">${done?CHK:''}</span><span class="sp">Træn eller lav et mini-pas</span><span class="tag">+streak</span></div>`;
@@ -316,11 +406,11 @@ function vCh(){
  return h;
 }
 function vLad(){
- let h=`<h1>Stiger</h1><p class="sub">Uden vægte bygger du muskler ved at gøre øvelsen sværere. Appen rykker dig op, når du rammer toppen i alle sæt. Tryk på et trin for at vælge selv.</p>`;
+ let h=`<h1>Stiger</h1><p class="sub">Uden vægte bygger du muskler ved at gøre øvelsen sværere. Appen rykker dig op, når du rammer toppen i alle sæt. Tryk på en øvelse for at se, hvordan den udføres.</p>`;
  for(const k in P){const p=P[k],lockd=p.kb&&!st.kb.own;
   h+=`<div class="card ${lockd?'lock':''}"><div class="row"><h3>${p.n}</h3><span class="sp"></span><span class="lvl">${lockd?'Låst':`Level ${st.lv[k]+1}/${p.s.length}`}</span></div>
   <div class="bar" style="margin:8px 0"><i style="width:${(st.lv[k]+1)/p.s.length*100}%"></i></div>
-  <div class="ladder">${p.s.map((s,i)=>`<button class="${i===st.lv[k]?'cur':i<st.lv[k]?'done':''}" data-lv="${k}:${i}" ${lockd?'disabled':''}><b>${i+1}</b>${fig(s.f,0,p.kb)}<span class="sp">${s.n}<br><span class="note">${s.lo}–${s.hi} ${s.t}</span></span>${i<st.lv[k]?'<span class="ok">✓</span>':''}</button>`).join('')}</div></div>`}
+  <div class="ladder">${p.s.map((s,i)=>`<button class="${i===st.lv[k]?'cur':i<st.lv[k]?'done':''}" data-info="${k}:${i}"><b>${i+1}</b>${fig(s.f,0,p.kb,0,HL[k])}<span class="sp">${s.n}<br><span class="note">${s.lo}–${s.hi} ${s.t}</span></span>${i<st.lv[k]?'<span class="ok">✓</span>':'<span class="inf">i</span>'}</button>`).join('')}</div></div>`}
  return h;
 }
 function vStats(){
@@ -356,11 +446,12 @@ function render(){
 // ===== GUIDED WORKOUT =====
 let tH=null,ac=null,wl=null;
 function beep(f=880,l=.35){try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+l);o.start();o.stop(ac.currentTime+l)}catch(e){}}
+const ikey=it=>it.k?it.k+':'+it.lv:'m:'+it.m;
 function lastFor(it){for(let i=st.sessions.length-1;i>=0;i--){const e=st.sessions[i].ex.find(x=>it.m!=null?x.k==='mob'+it.m:x.k===it.k&&x.lv===it.lv);if(e)return Math.max(...e.sets)}return null}
 function startRun(day){
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wl=w,()=>{})}catch(e){}
- run={day,list:planFor(day).map(it=>Object.assign(it,{done:[]})),i:0,phase:'work',quit:0};
+ run={day,list:planFor(day).map(it=>Object.assign(it,{done:[]})),i:0,phase:'work',quit:0,seen:{}};
  setCur();$('run').style.display='block';document.body.style.overflow='hidden';rRun();
 }
 function setCur(){const it=run.list[run.i],s=itemStep(it),l=lastFor(it);run.cur=it.done.length?it.done[it.done.length-1]:(l!=null?Math.min(Math.max(l,s.lo),s.hi):s.lo)}
@@ -369,9 +460,9 @@ function rRun(){
  const prog=`<div class="prog">${run.list.map((x,i)=>`<i class="${i<run.i||x.done.length>=x.sets?'d':i===run.i?'c':''}"></i>`).join('')}</div>`;
  let h=`<div class="in"><div class="row"><button class="x" data-q="1" aria-label="Afslut">✕</button>${prog}</div>`;
  if(run.quit){h+=`<div class="card" style="margin-top:30px"><h3>Afslut pas?</h3><p class="cue">Det du har lavet indtil nu kan gemmes og tæller for streaken.</p><button class="pri" data-qs="1">Gem og afslut</button><div class="row" style="margin-top:10px"><button class="ghost sp" data-qd="1">Kassér</button><button class="ghost sp" data-qc="1">Fortsæt træning</button></div></div></div>`}
- else if(run.phase==='work'){const lv=it.k?`${P[it.k].n} · Level ${it.lv+1}/${P[it.k].s.length}`:'Mobilitet';
+ else if(run.phase==='work'){const key=ikey(it);if(!it.done.length&&lastFor(it)==null&&!run.seen[key]){run.seen[key]=1;setTimeout(()=>openInfo(key),350)}const lv=it.k?`${P[it.k].n} · Level ${it.lv+1}/${P[it.k].s.length}`:'Mobilitet';
   h+=`<div class="row"><span class="lvl">${lv}</span><span class="sp"></span><span class="tag">Sæt ${it.done.length+1} af ${it.sets}</span></div>
-  ${fig(s.f,1,kb,s.d)}<h1 style="font-size:30px">${s.n}${kb?` <span class="tag">${st.kb.kg} kg</span>`:''}</h1><p class="cue" style="margin:0">${s.c} Mål: ${s.lo}–${s.hi} ${s.t}.</p>
+  <div data-info="${ikey(it)}" class="tapfig">${fig(s.f,1,kb,s.d,HL[it.k||'mob'])}</div><h1 style="font-size:30px">${s.n}${kb?` <span class="tag">${st.kb.kg} kg</span>`:''}</h1><p class="cue" style="margin:0">${s.c} Mål: ${s.lo}–${s.hi} ${s.t}.</p><button class="ghost" data-info="${ikey(it)}" style="min-height:40px">ⓘ Sådan gør du</button>
   <div class="ctr"><button data-c="${s.t==='sek'?-5:-1}" aria-label="Færre">−</button><span class="big" id="cnt">${run.cur}</span><button data-c="${s.t==='sek'?5:1}" aria-label="Flere">+</button></div><div class="unit">${s.t==='sek'?'sekunder':'reps'}${it.done.length?' · sidste sæt: '+it.done.join(', '):''}</div>
   ${s.t==='sek'?`<button class="ghost" id="hold" style="width:100%">Start stopur</button>`:''}
   <div class="sp"></div><button class="pri" data-set="1">Sæt færdigt ✓</button>
@@ -379,7 +470,7 @@ function rRun(){
  else if(run.phase==='rest'){const nx=run.list[run.i],ns=itemStep(nx),C=2*Math.PI*90;
   h+=`<h1 style="text-align:center;margin-top:16px">Pause</h1><svg class="ring" viewBox="0 0 220 220"><circle class="bgc" cx="110" cy="110" r="90"/><circle class="fgc" id="rg" cx="110" cy="110" r="90" stroke-dasharray="${C}" stroke-dashoffset="0"/><text x="110" y="114" id="rt">${run.rs}</text></svg>
   <div class="row"><button class="ghost sp" data-r="15">+15 s</button><button class="ghost sp" data-r="0">Spring over</button></div>
-  <div class="card row"><div style="width:90px;flex:none">${fig(ns.f,0,nx.k&&P[nx.k].kb)}</div><div class="sp"><span class="note">Næste · sæt ${nx.done.length+1} af ${nx.sets}</span><br><b>${ns.n}</b></div></div>`;
+  <div class="card row"><div style="width:90px;flex:none">${fig(ns.f,0,nx.k&&P[nx.k].kb,0,HL[nx.k||'mob'])}</div><div class="sp"><span class="note">Næste · sæt ${nx.done.length+1} af ${nx.sets}</span><br><b>${ns.n}</b></div></div>`;
   run.rEnd=Date.now()+run.rs*1000;run.rTot=run.rs;
   setTimeout(()=>{tH=setInterval(()=>{const l=Math.max(0,Math.ceil((run.rEnd-Date.now())/1000)),rt=$('rt'),rg=$('rg');if(!rt)return;rt.textContent=l;rg.style.strokeDashoffset=C*(1-l/run.rTot);if(l<=3&&l>0&&l!==run.lb){run.lb=l;beep(660,.15)}if(!l){beep(990,.4);run.phase='work';setCur();rRun()}},200)},0)}
  else if(run.phase==='done'){const r=run.res;
@@ -406,7 +497,11 @@ function closeRun(){clearInterval(tH);run=null;$('run').style.display='none';$('
 document.addEventListener('change',ev=>{const t=ev.target;
  if(t.id==='kbown'){st.kb.own=t.checked;save();toast(t.checked?'Kettlebell slået til – den er med i næste pas':'Kettlebell slået fra');render()}
  if(t.id==='kbkg'){st.kb.kg=+t.value;save()}});
-document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+document.addEventListener('click',ev=>{if(ev.target.id==='sheet'){closeInfo();return}
+ const b=ev.target.closest('button,[data-info]');if(!b)return;const d=b.dataset;
+ if(d.info){openInfo(d.info);return}
+ if(d.close){closeInfo();return}
+ if(d.lv&&$('sheet').style.display==='flex')closeInfo();
  if(d.tab){tab=d.tab;render();scrollTo(0,0);return}
  if(d.pick){pick=d.pick;render();return}
  if(d.go){pick=null;startRun(d.go);return}
