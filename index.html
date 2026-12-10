@@ -434,7 +434,7 @@ function vProf(){
  <div class="card"><h3>Sådan virker streaken</h3><p class="cue" style="margin:0">Hver dag du laver et pas, et mini-pas eller en challenge, lever flammen. Musklerne vokser på hviledage, så appen foreslår selv mini-pas (5 min core og mobilitet) dagen efter et fuldt pas. Hver 7. dag i streak giver et streak-frys (max 2), som automatisk redder dig, hvis du misser en dag.</p></div>
  <div class="card"><h3>Programmet</h3><p class="cue" style="margin:0">Helkrop 3× om ugen på skift mellem pas A og B. 3 sæt pr. øvelse tæt på udmattelse. Rammer du toppen af målet i alle sæt, rykker du op ad stigen. Spis ca. 1,6–2 g protein pr. kg kropsvægt og sov 7+ timer. Benene stagnerer først uden vægt – det er dér kettlebellen gør størst forskel.</p></div>
  <div class="card"><h3>Læg appen på hjemmeskærmen</h3><p class="cue" style="margin:0">Åbn siden i Safari → Del-knappen → "Føj til hjemmeskærm". Påmindelser kan en web-app ikke sende her – sæt en daglig alarm i iPhonens Ur-app i stedet.</p></div>
- <div class="card"><h3>Data</h3><p class="cue">Gemt på telefonen. Tag en backup en gang imellem, og gem den i Noter.</p><div class="row wrap"><button class="ghost" id="copy">Kopiér backup</button><button class="ghost" id="reset">Nulstil alt</button></div>
+ <div class="card"><h3>Data</h3><p class="note">App-version 3 · øvelsesguide</p><p class="cue">Gemt på telefonen. Tag en backup en gang imellem, og gem den i Noter.</p><div class="row wrap"><button class="ghost" id="copy">Kopiér backup</button><button class="ghost" id="reset">Nulstil alt</button></div>
  <details><summary>Gendan fra backup</summary><textarea id="imp" rows="4" style="width:100%;font:14px monospace;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px" placeholder="Indsæt backup her"></textarea><button class="ghost" id="doimp" style="margin-top:8px">Gendan</button></details><p class="note" id="rmsg"></p></div>`;
 }
 const ICON={home:'<path d="M12 3c2 5 7 7 7 13a7 7 0 0 1-14 0c0-3 2-5 3-6 0 3 2 4 3 4-1-4 0-8 1-11z"/>',ch:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',lad:'<path d="M7 3v18M17 3v18M7 7h10M7 12h10M7 17h10"/>',stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',prof:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
@@ -529,7 +529,9 @@ document.addEventListener('click',ev=>{if(ev.target.id==='sheet'){closeInfo();re
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!run){freeze();render()}});
 freeze();render();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let rl=0;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl&&!run){rl=1;location.reload()}});
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{})}
 initDb().catch(()=>{});
 }
 </script>
