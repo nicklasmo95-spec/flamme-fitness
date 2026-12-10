@@ -1,0 +1,23 @@
+name: Streak-påmindelse
+on:
+  schedule:
+    - cron: '31 18 * * *'   # ca. 19:30 dansk vintertid (20:30 sommertid)
+  workflow_dispatch:
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send push
+        env:
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PUSH_SUB: ${{ secrets.PUSH_SUB }}
+        run: |
+          if [ -z "$PUSH_SUB" ] || [ -z "$VAPID_PRIVATE" ]; then echo "Mangler PUSH_SUB eller VAPID_PRIVATE"; exit 0; fi
+          npm i --silent web-push@3.6.7
+          node -e "
+          const w=require('web-push');
+          w.setVapidDetails('https://nicklasmo95-spec.github.io/flamme-fitness/','BM_3hJFFZ60zYDJ_AJGrQ7fH7yrqBciIyvleNO0cIJ8gkOD-7IU2L1q79coaktKEchiRh84v6mTet7g_xTP4C5s',process.env.VAPID_PRIVATE);
+          w.sendNotification(JSON.parse(process.env.PUSH_SUB),'streak',{TTL:14400,urgency:'high'})
+           .then(r=>console.log('Sendt',r.statusCode))
+           .catch(e=>{console.error('Fejl',e.statusCode,e.body);process.exit(e.statusCode===410||e.statusCode===404?0:1)});
+          "

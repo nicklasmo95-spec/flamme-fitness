@@ -312,8 +312,10 @@ const dayNum=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(new Da
 const TD=()=>dayNum(today());
 const prof=()=>{const o=clone(st);delete o.sessions;return o};
 let wq=Promise.resolve(),lastP='';
+function swState(){try{if(!window.caches)return;const body=JSON.stringify({doneDay:didToday()?today():'',streak:streak(),fz:st.fz});caches.open('flamme-state').then(c=>c.put('state.json',new Response(body,{headers:{'Content-Type':'application/json'}}))).catch(()=>{})}catch(e){}}
 function save(sess){
  try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}
+ swState();
  if(!col)return;
  const p=JSON.stringify(prof());
  if(p!==lastP){lastP=p;wq=wq.then(()=>col.doc('profile').set(JSON.parse(p))).catch(()=>{})}
@@ -426,15 +428,33 @@ function vStats(){
  for(const s of ss.slice().reverse().slice(0,30))h+=`<details class="card"><summary>${s.date} · ${s.day==='M'?'Mini-pas':'Pas '+s.day} · ${reps(s)} reps</summary>${s.ex.map(x=>`<div class="row" style="font-size:15px;padding:4px 0"><span class="sp">${x.name}</span><span style="white-space:nowrap">${x.sets.join(' / ')} ${x.t}</span></div>`).join('')}<button class="ghost" data-del="${s.id}" style="margin-top:8px">Slet pas</button></details>`;
  return h;
 }
+const VAPID='BM_3hJFFZ60zYDJ_AJGrQ7fH7yrqBciIyvleNO0cIJ8gkOD-7IU2L1q79coaktKEchiRh84v6mTet7g_xTP4C5s';
+function pushUI(){
+ const sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)||!window.Notification)return `<p class="note">Notifikationer kræver iOS 16.4 eller nyere, og at appen er åbnet fra hjemmeskærmen.</p>`;
+ if(!sa)return `<p class="note">Åbn appen fra ikonet på hjemmeskærmen for at slå påmindelser til.</p>`;
+ if(Notification.permission==='denied')return `<p class="note">Notifikationer er slået fra. Slå dem til under Indstillinger → Notifikationer → Flamme.</p>`;
+ if(st.pushSub)return `<p class="ok" style="margin:0 0 8px"><b>Slået til på telefonen ✓</b></p><details><summary>Kode til GitHub (PUSH_SUB)</summary><textarea id="subtxt" rows="4" readonly style="width:100%;font:12px monospace;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:8px">${st.pushSub.replace(/</g,'&lt;')}</textarea><button class="ghost" id="subcopy">Kopiér kode</button></details><div class="row wrap" style="margin-top:8px"><button class="ghost" id="pushtest">Send test-notifikation</button><button class="ghost" id="pushon">Forny</button></div>`;
+ return `<button class="pri" id="pushon">Slå påmindelse til</button>`;
+}
+const b64=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+async function pushOn(){
+ try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Notifikationer blev ikke tilladt');render();return}
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+  st.pushSub=JSON.stringify(sub);save();swState();render();toast('Påmindelse slået til – kopiér koden til GitHub');
+ }catch(e){toast('Kunne ikke slå til: '+(e&&e.message||e))}
+}
 function vProf(){
  return `<h1>Profil</h1>
  <div class="card"><h3>Kettlebell</h3><p class="cue">Slå til når du har købt den. Så kommer swings, goblet squat og pres ind i dine pas, og kettlebell-challenges låses op. Start med 16 kg – 12 kg hvis du aldrig har svinget før.</p>
  <div class="row wrap"><label class="row sp"><input type="checkbox" id="kbown" ${st.kb.own?'checked':''} style="width:28px;height:28px;accent-color:var(--acc)"> Jeg har en kettlebell</label><label class="row"><select id="kbkg">${[8,12,14,16,20,24,28,32].map(k=>`<option ${k==st.kb.kg?'selected':''}>${k}</option>`).join('')}</select> kg</label></div></div>
+ <div class="card"><h3>Streak-påmindelse</h3><p class="cue">Kl. ca. 19:30 hver aften tjekker appen din streak. Har du ikke trænet, får du en notifikation.</p><div id="pushbox">${pushUI()}</div></div>
  <div class="card"><h3>Pause mellem sæt</h3><div class="row wrap" style="margin-top:8px">${[60,75,90,120].map(s=>`<button class="${st.rest===s?'pri':'ghost'}" style="flex:1;width:auto;min-height:46px;font-size:16px;box-shadow:none" data-rest="${s}">${s} s</button>`).join('')}</div></div>
  <div class="card"><h3>Sådan virker streaken</h3><p class="cue" style="margin:0">Hver dag du laver et pas, et mini-pas eller en challenge, lever flammen. Musklerne vokser på hviledage, så appen foreslår selv mini-pas (5 min core og mobilitet) dagen efter et fuldt pas. Hver 7. dag i streak giver et streak-frys (max 2), som automatisk redder dig, hvis du misser en dag.</p></div>
  <div class="card"><h3>Programmet</h3><p class="cue" style="margin:0">Helkrop 3× om ugen på skift mellem pas A og B. 3 sæt pr. øvelse tæt på udmattelse. Rammer du toppen af målet i alle sæt, rykker du op ad stigen. Spis ca. 1,6–2 g protein pr. kg kropsvægt og sov 7+ timer. Benene stagnerer først uden vægt – det er dér kettlebellen gør størst forskel.</p></div>
  <div class="card"><h3>Læg appen på hjemmeskærmen</h3><p class="cue" style="margin:0">Åbn siden i Safari → Del-knappen → "Føj til hjemmeskærm". Påmindelser kan en web-app ikke sende her – sæt en daglig alarm i iPhonens Ur-app i stedet.</p></div>
- <div class="card"><h3>Data</h3><p class="note">App-version 3 · øvelsesguide</p><p class="cue">Gemt på telefonen. Tag en backup en gang imellem, og gem den i Noter.</p><div class="row wrap"><button class="ghost" id="copy">Kopiér backup</button><button class="ghost" id="reset">Nulstil alt</button></div>
+ <div class="card"><h3>Data</h3><p class="note">App-version 4 · streak-påmindelse</p><p class="cue">Gemt på telefonen. Tag en backup en gang imellem, og gem den i Noter.</p><div class="row wrap"><button class="ghost" id="copy">Kopiér backup</button><button class="ghost" id="reset">Nulstil alt</button></div>
  <details><summary>Gendan fra backup</summary><textarea id="imp" rows="4" style="width:100%;font:14px monospace;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px" placeholder="Indsæt backup her"></textarea><button class="ghost" id="doimp" style="margin-top:8px">Gendan</button></details><p class="note" id="rmsg"></p></div>`;
 }
 const ICON={home:'<path d="M12 3c2 5 7 7 7 13a7 7 0 0 1-14 0c0-3 2-5 3-6 0 3 2 4 3 4-1-4 0-8 1-11z"/>',ch:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',lad:'<path d="M7 3v18M17 3v18M7 7h10M7 12h10M7 17h10"/>',stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',prof:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'};
@@ -524,11 +544,14 @@ document.addEventListener('click',ev=>{if(ev.target.id==='sheet'){closeInfo();re
  if(d.rest){st.rest=+d.rest;save();render();return}
  if(d.del){if(d.sure){st.sessions=st.sessions.filter(s=>s.id!==d.del);if(col)col.doc(d.del).delete().catch(()=>{});save();render()}else{d.sure=1;b.textContent='Tryk igen for at slette'}return}
  if(b.id==='doimp'){try{const o=JSON.parse($('imp').value);if(!o||!Array.isArray(o.sessions)||!o.lv)throw 0;st=clone(DEF);merge(o);save();render();toast('Backup gendannet – '+st.sessions.length+' pas')}catch(e){$('rmsg').textContent='Det ligner ikke en gyldig backup.'}return}
+ if(b.id==='pushon'){pushOn();return}
+ if(b.id==='subcopy'){navigator.clipboard.writeText(st.pushSub).then(()=>toast('Kode kopieret'),()=>{$('subtxt').select();toast('Markér og kopiér manuelt')});return}
+ if(b.id==='pushtest'){navigator.serviceWorker.ready.then(r=>r.showNotification('🔥 Hold flammen i live',{body:'Sådan ser din påmindelse ud.',icon:'icon-192.png',tag:'test'})).catch(e=>toast('Fejl: '+e.message));return}
  if(b.id==='copy'){navigator.clipboard.writeText(JSON.stringify(st)).then(()=>$('rmsg').textContent='Kopieret.',()=>$('rmsg').textContent='Kopiering blev afvist af browseren.');return}
  if(b.id==='reset'){if(d.sure){if(col)for(const s of st.sessions)col.doc(s.id).delete().catch(()=>{});st=clone(DEF);st.xp=0;save();render();toast('Nulstillet')}else{d.sure=1;b.textContent='Sikker? Tryk igen'}return}
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!run){freeze();render()}});
-freeze();render();
+freeze();render();swState();
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let rl=0;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl&&!run){rl=1;location.reload()}});
  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{})}
